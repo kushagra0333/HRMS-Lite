@@ -78,13 +78,16 @@ tasks_collection = db["tasks_task"]
 
 
 def ensure_indexes() -> None:
-    users_collection.create_index([("username", ASCENDING)], unique=True)
-    users_collection.create_index([("email", ASCENDING)], unique=True)
-    employees_collection.create_index([("employee_id", ASCENDING)], unique=True)
-    employees_collection.create_index([("email", ASCENDING)], unique=True)
-    attendance_collection.create_index(
-        [("employee", ASCENDING), ("date", ASCENDING)], unique=True
-    )
+    try:
+        users_collection.create_index([("username", ASCENDING)], unique=True)
+        users_collection.create_index([("email", ASCENDING)], unique=True)
+        employees_collection.create_index([("employee_id", ASCENDING)], unique=True)
+        employees_collection.create_index([("email", ASCENDING)], unique=True)
+        attendance_collection.create_index(
+            [("employee", ASCENDING), ("date", ASCENDING)], unique=True
+        )
+    except Exception as e:
+        print(f"DATABASE WARNING: Could not create indexes (likely disk space): {e}")
 
 
 def next_legacy_id(collection) -> int:
@@ -415,6 +418,14 @@ app.add_middleware(
 
 @app.on_event("startup")
 def startup_event() -> None:
+    # Safely log connection host
+    try:
+        parsed = parse_uri(MONGODB_URL)
+        host = parsed.get("nodelist")[0][0] if parsed.get("nodelist") else "unknown"
+        print(f"Connecting to MongoDB host: {host}")
+    except Exception:
+        print("Connecting to MongoDB (URL parsing failed)")
+
     ensure_indexes()
     print(
         "Deployment metadata: environment=%s commit=%s branch=%s snapshot=%s domain=%s"

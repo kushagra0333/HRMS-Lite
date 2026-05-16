@@ -1,5 +1,5 @@
 # Stage 1: Build the React Frontend
-FROM node:16 as build-stage
+FROM node:16 AS build-stage
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm install
